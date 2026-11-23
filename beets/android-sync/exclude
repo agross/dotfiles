@@ -6,7 +6,7 @@ desktop.ini
 *.musiclibrary/
 *.localized/
 
-_Queue/*/*
+/_Queue/*/*/
 
 _Perlen/
 _Wave/
