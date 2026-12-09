@@ -60,6 +60,13 @@ brew 'mnemonic-mcp'
 tap 'zzet/tap', trusted: true
 cask 'gortex'
 
+cask 'rex-app'
+
+# Meeting notes.
+cask 'anarlog'
+cask 'meetily'
+cask 'yogurt'
+
 # Adobe and Microsoft replacements.
 cask 'pdfcraft'
 cask 'photocraft'
