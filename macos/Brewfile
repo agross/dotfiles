@@ -61,6 +61,7 @@ tap 'zzet/tap', trusted: true
 cask 'gortex'
 
 cask 'rex-app'
+brew 'openspec'
 
 # Meeting notes.
 cask 'anarlog'
