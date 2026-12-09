@@ -37,8 +37,7 @@ cask 'syntax-highlight'
 
 # FUSE.
 cask 'macfuse'
-tap 'gromgit/homebrew-fuse', trusted: true
-brew 'gromgit/fuse/sshfs-mac'
+cask 'sshfs-mac'
 
 # JSON-related.
 brew 'jq'
