@@ -35,6 +35,9 @@ verbose Loading $fg[green]zshenv$reset_color
 # category not specifically selected via a variable starting with `LC_'.
 export LANG=en_US.UTF-8
 
+# Opt out of telemetry in tools that respect Do Not Track.
+export DO_NOT_TRACK=1
+
 skip_global_compinit=for-ubuntu
 
 load-local-files '$DOTFILES/**/zshenv.zsh(@,.N)'
