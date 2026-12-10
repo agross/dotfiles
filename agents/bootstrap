@@ -7,3 +7,5 @@ if [[ "$OSTYPE" == darwin* ]]; then
 fi
 
 symlink "$topic/agents"
+
+"$topic"/bin/sync-codex-plugins

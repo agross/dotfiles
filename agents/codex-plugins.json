@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "marketplaces": [
+    {
+      "name": "darrow",
+      "source": "https://github.com/BjRo/darrow.git",
+      "plugins": [
+        "darrow-information-architecture",
+        "darrow-matt-pocock",
+        "darrow-readiness-gate",
+        "darrow-review",
+        "darrow-ticket-to-pr"
+      ]
+    },
+    {
+      "name": "dotnet-agent-skills",
+      "source": "https://github.com/dotnet/skills.git",
+      "plugins": [
+        "dotnet",
+        "dotnet-advanced",
+        "dotnet-aspnetcore",
+        "dotnet-diag",
+        "dotnet-msbuild",
+        "dotnet-nuget",
+        "dotnet-test",
+        "dotnet11"
+      ]
+    },
+    {
+      "name": "turtleneck",
+      "source": "https://github.com/danielmarbach/turtleneck.git",
+      "plugins": ["turtleneck"]
+    }
+  ]
+}
