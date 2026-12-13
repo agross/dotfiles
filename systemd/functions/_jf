@@ -1,0 +1,13 @@
+#compdef jf
+# vim: set ft=zsh ts=2 sw=2 et:
+
+local service=journalctl
+local -a args=(journalctl --follow)
+
+# Keep earlier options. _journalctl only completes --unit once.
+args+=(${(M)words[2,CURRENT-1]:#-*})
+[[ $PREFIX == -* ]] || args+=(--unit)
+words=("$args[@]" "$words[CURRENT]")
+CURRENT=$#words
+
+_journalctl "$@"
