@@ -2,10 +2,10 @@
 # vim: set ft=sh ts=2 sw=2 et:
 
 if [[ "$OSTYPE" == darwin* ]]; then
-  # For npx skills@latest.
-  formula node
+  formula akunzai/tap/skills-manager
+
+  formula openspec
 fi
 
-symlink "$topic/agents"
-
 "$topic"/bin/sync-codex-plugins
+"$topic"/bin/link-skills

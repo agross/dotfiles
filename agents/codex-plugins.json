@@ -27,6 +27,11 @@
       ]
     },
     {
+      "name": "rea",
+      "source": "https://github.com/morluto/rea.git",
+      "plugins": ["rea"]
+    },
+    {
       "name": "slidev-plugins",
       "source": "https://github.com/slidevjs/slidev.git",
       "plugins": ["slidev"]

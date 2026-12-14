@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Link shared skills for Codex and Claude, leaving app-installed skills local."""
+
+import json
+import os
+import shutil
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+
+home = Path.home()
+shared = Path(os.environ.get("DOTFILES", home / ".dotfiles")) / "agents"
+config = shared / "skills.json"
+source = shared / "skills"
+local = home / ".agents" / "skills"
+claude = home / ".claude" / "skills"
+
+
+def remove_stale_links(directory):
+    for link in directory.iterdir():
+        if not link.is_symlink() or link.exists():
+            continue
+        skill = source / link.name
+        if (skill / "SKILL.md").is_file():
+            continue
+        target = link.readlink()
+        if target == skill or (directory == claude and target == local / link.name):
+            link.unlink()
+
+
+def ensure_link(link, target):
+    if not link.is_symlink():
+        if link.exists():
+            raise SystemExit(f"Local skill already exists: {link}")
+        link.symlink_to(target)
+        return
+
+    current = link.readlink()
+    if current == target:
+        return
+    if not link.exists() or not link.samefile(target):
+        raise SystemExit(f"Unexpected skill link: {link} -> {current}")
+
+    # Replace equivalent links atomically when a skill changes ownership.
+    with TemporaryDirectory(dir=link.parent) as staging:
+        replacement = Path(staging) / "link"
+        replacement.symlink_to(target)
+        replacement.replace(link)
+
+
+def main():
+    if not config.is_file() or not source.is_dir():
+        raise SystemExit(f"Missing shared skills at {shared}")
+    with config.open(encoding="utf-8") as stream:
+        remotes = json.load(stream)["remote"]
+    managed = {name for remote in remotes.values() for name in remote["skills"]}
+
+    for directory in (local.parent, local, claude):
+        if directory.is_symlink():
+            raise SystemExit(f"Expected a local directory at {directory}")
+    for directory in (local, claude):
+        directory.mkdir(parents=True, exist_ok=True)
+        remove_stale_links(directory)
+
+    for skill in sorted(source.iterdir()):
+        name = skill.name
+        if name in {"rex", "openspec"} or name.startswith(("gortex-", "openspec-")):
+            continue
+        if not (skill / "SKILL.md").is_file():
+            continue
+        ensure_link(local / name, skill)
+        # Only Skills Manager's skills link directly into the checkout from Claude.
+        ensure_link(claude / name, skill if name in managed else local / name)
+
+    if shutil.which("skills"):
+        os.execlp("skills", "skills", "--config", config, "--skills-dir", source, "doctor")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, KeyError) as error:
+        raise SystemExit(f"link-skills: {error}") from None

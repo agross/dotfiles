@@ -1,0 +1,39 @@
+{
+  "$schema": "https://raw.githubusercontent.com/akunzai/skills-manager/main/skills.schema.json",
+  "version": 1,
+  "settings": {
+    "defaultAgents": []
+  },
+  "remote": {
+    "JuliusBrussee/caveman": {
+      "type": "github",
+      "skills": { "caveman": "skills/caveman" }
+    },
+    "mattpocock/skills": {
+      "type": "github",
+      "skills": {
+        "code-review": "skills/engineering/code-review",
+        "codebase-design": "skills/engineering/codebase-design",
+        "diagnosing-bugs": "skills/engineering/diagnosing-bugs",
+        "domain-modeling": "skills/engineering/domain-modeling",
+        "grill-me": "skills/productivity/grill-me",
+        "grill-with-docs": "skills/engineering/grill-with-docs",
+        "grilling": "skills/productivity/grilling",
+        "handoff": "skills/productivity/handoff",
+        "implement": "skills/engineering/implement",
+        "improve-codebase-architecture": "skills/engineering/improve-codebase-architecture",
+        "research": "skills/engineering/research",
+        "setup-matt-pocock-skills": "skills/engineering/setup-matt-pocock-skills",
+        "tdd": "skills/engineering/tdd",
+        "to-spec": "skills/engineering/to-spec",
+        "to-tickets": "skills/engineering/to-tickets",
+        "wayfinder": "skills/engineering/wayfinder",
+        "writing-for-agents": "skills/productivity/writing-for-agents"
+      }
+    },
+    "theclaymethod/unslop": {
+      "type": "github",
+      "skills": { "unslop": "." }
+    }
+  }
+}
