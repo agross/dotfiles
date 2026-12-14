@@ -27,6 +27,11 @@
       ]
     },
     {
+      "name": "slidev-plugins",
+      "source": "https://github.com/slidevjs/slidev.git",
+      "plugins": ["slidev"]
+    },
+    {
       "name": "turtleneck",
       "source": "https://github.com/danielmarbach/turtleneck.git",
       "plugins": ["turtleneck"]
