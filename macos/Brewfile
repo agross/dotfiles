@@ -45,6 +45,11 @@ brew 'jqp'
 brew 'jid'
 brew 'jless'
 
+# Hide macOS >= 27.3 Protection Override Live Activity involving apps with wide permissions.
+# Potential alternative: https://github.com/stuible/disbar
+tap 'syscl/homebrew-tap', trusted: true
+cask 'nolive'
+
 # AI-related.
 brew 'codex'
 cask 'chatgpt'
