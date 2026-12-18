@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Add local T3 projects to linked machines. Never pull, remove or overwrite.
+
+Requires Python 3, Git and T3 on both ends. Each full-access link's label
+must be an SSH host or alias. Paths are relative to each user's home.
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import sqlite3
+import subprocess
+import sys
+
+HOME = Path.home()
+DATA = Path(os.environ.get("T3CODE_HOME") or HOME / ".t3") / "userdata"
+ERRORS = (OSError, ValueError, sqlite3.Error, subprocess.SubprocessError)
+
+
+def output(*args):
+    return subprocess.check_output(args, text=True).strip()
+
+
+def projects():
+    # T3 0.1.16 exposes project add/remove/rename but no list command.
+    with sqlite3.connect((DATA / "statev2.sqlite").as_uri() + "?mode=ro", uri=True) as db:
+        rows = db.execute("""
+            SELECT title, workspace_root FROM projection_projects
+            WHERE deleted_at IS NULL AND archived_at IS NULL ORDER BY title
+        """).fetchall()
+    return [(title, Path(root)) for title, root in rows
+            if Path(root) != DATA.parent / "scratch"]
+
+
+def origin(path):
+    if not (path / ".git").exists():
+        return None
+    if "origin" not in output("git", "-C", path, "remote").splitlines():
+        return None
+    return output("git", "-C", path, "remote", "get-url", "origin")
+
+
+def key(url):
+    # Match SSH and HTTPS checkouts of the same repository.
+    if not url:
+        return None
+    return re.sub(r"^(?:ssh://git@|https://|git@)([^/:]+)[:/]", r"\1/",
+                  url.removesuffix(".git"))
+
+
+def initial_commit(path):
+    # Same path after a forge migration, with different origin URLs.
+    return output("git", "-C", path, "rev-list", "--first-parent", "--max-parents=0", "HEAD")
+
+
+def manifest():
+    items = []
+    failed = False
+    for title, path in projects():
+        try:
+            if not path.is_dir():
+                raise ValueError("missing local directory")
+            relative = path.relative_to(HOME)
+            url = origin(path)
+            if url and not re.fullmatch(
+                r"(?:git@[\w.-]+:|(?:ssh://git@|https://)[\w.-]+(?::\d+)?/)[\w./+-]+", url
+            ):
+                raise ValueError("unsupported or credential-bearing origin")
+            items.append((title, str(relative), url, initial_commit(path) if url else None))
+        except ERRORS as error:
+            print(f"{title} - {error}", file=sys.stderr)
+            failed = True
+    return items, failed
+
+
+def receive(environment_id, items, dry_run):
+    if (DATA / "environment-id").read_text().strip() != environment_id:
+        raise ValueError("SSH host does not match linked T3 environment")
+    roots = set()
+    repos = set()
+    for _, root in projects():
+        roots.add(root)
+        if root.is_dir():
+            repos.add(key(origin(root)))
+
+    failed = False
+    for title, relative, url, initial in items:
+        try:
+            path = HOME / relative
+            path.resolve().relative_to(HOME.resolve())
+            repo = key(url)
+            if repo and repo in repos:
+                print(f"{title} - already registered")
+                continue
+            if path.exists() or path.is_symlink():
+                if not path.is_dir():
+                    raise ValueError(f"conflicting destination {path}")
+                if key(origin(path)) != repo and not (
+                    initial and (path / ".git").exists() and initial_commit(path) == initial
+                ):
+                    raise ValueError(f"conflicting destination {path}")
+                action = "register"
+            else:
+                if not url:
+                    raise ValueError("missing directory and no Git origin")
+                action = "clone"
+                if not dry_run:
+                    subprocess.run(["git", "clone", "--", url, path], check=True)
+
+            if path not in roots:
+                if action == "clone":
+                    action += " and register"
+                if not dry_run:
+                    subprocess.run(["t3", "project", "add", "--base-dir", DATA.parent,
+                                    "--title", title, path], check=True)
+            elif action == "register":
+                action = "already registered"
+            print(f"{title} - {action} ({path})", flush=True)
+            roots.add(path)
+            repos.add(repo)
+        except ERRORS as error:
+            print(f"{title} - {error}", file=sys.stderr)
+            failed = True
+    return failed
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dry-run", action="store_true", help="preview without changes")
+    args = parser.parse_args()
+    links = json.loads(output("t3", "environment", "list", "--json"))
+    if not links:
+        print("No linked environments")
+        return False
+
+    items, failed = manifest()
+    # Send this version so the destination needs no dotfiles update.
+    command = "GIT_TERMINAL_PROMPT=0 python3 -c " + shlex.quote(Path(__file__).read_text()) + " --receive"
+    for link in links:
+        host = link["label"]
+        print(f"{host} {'(dry run)' if args.dry_run else ''}", flush=True)
+        if link["status"] != "reachable" or link["access"] != "full-access":
+            print(f"Skipped - {link['status']}, {link['access']}")
+            failed = True
+            continue
+        if not re.fullmatch(r"[a-zA-Z0-9][\w.-]*", host):
+            print("Skipped - invalid SSH host label")
+            failed = True
+            continue
+        payload = json.dumps([link["environmentId"], items, args.dry_run])
+        try:
+            subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10",
+                            host, command], input=payload, text=True, check=True)
+        except subprocess.CalledProcessError:
+            failed = True
+    return failed
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(receive(*json.load(sys.stdin)) if sys.argv[1:] == ["--receive"] else main())
+    except ERRORS as error:
+        sys.exit(str(error))
